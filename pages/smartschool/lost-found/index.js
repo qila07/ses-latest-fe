@@ -8,7 +8,6 @@ import styles from "../../../styles/LostAndFound.module.scss";
 import Image from "next/image";
 import { getLostFoundItems } from "../../../client/LostFoundClient";
 
-
 const Index = () => {
   const { user } = useUser();
   const [lostFoundItems, setLostFoundItems] = useState([]);
@@ -19,9 +18,9 @@ const Index = () => {
   const [showIntroModal, setShowIntroModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showArchived, setShowArchived] = useState(false);
-  const [newPostNotif, setNewPostNotif] = useState(null); // notif merah
+  const [newPostNotif, setNewPostNotif] = useState(null);
   const lastItemId = useRef(null);
-  const dismissedNotifId = useRef(null); // id yg udah ditutup
+  const dismissedNotifId = useRef(null);
 
   const colorMap = {
     Dicari: "#FFD600",
@@ -33,20 +32,15 @@ const Index = () => {
     try {
       const data = await getLostFoundItems();
       if (!Array.isArray(data)) return;
-
       setLostFoundItems(data);
-
       if (selectedKategori) {
         const filtered = data.filter((item) => item.kategori === selectedKategori);
         setFilteredItems(filtered);
       } else {
         setFilteredItems(data);
       }
-
       const kategoriUnik = [...new Set(data.map((item) => item.kategori))];
       setKategoriList(kategoriUnik);
-
-      // cek postingan baru
       if (lastItemId.current && data[0]?.id !== lastItemId.current) {
         const newItem = data[0];
         if (newItem.id !== dismissedNotifId.current) {
@@ -65,29 +59,25 @@ const Index = () => {
 
   useEffect(() => {
     fetchAll();
-    const interval = setInterval(fetchAll, 10000); // setiap 10 detik
+    const interval = setInterval(fetchAll, 10000);
     return () => clearInterval(interval);
   }, [selectedKategori]);
 
-  // Dengarkan pesan dari Service Worker untuk push realtime
   useEffect(() => {
     if (typeof window === 'undefined' || !navigator.serviceWorker) return;
     const handler = (event) => {
       const msg = event.data;
       if (msg?.type === 'LOSTFOUND_NEW') {
         const p = msg.payload;
-        // tunjukkan banner merah segera
         if (p?.title || p?.body) {
           setNewPostNotif({ judul: p?.body || p?.title || 'Lost & Found Baru', waktu: new Date().toISOString(), id: 0 });
         }
-        // segarkan data list
         fetchAll();
       }
     };
     navigator.serviceWorker.addEventListener('message', handler);
     return () => navigator.serviceWorker.removeEventListener('message', handler);
   }, [selectedKategori]);
-
 
   useEffect(() => {
     const introShown = sessionStorage.getItem("lostFoundIntroShown");
@@ -108,23 +98,21 @@ const Index = () => {
     <Layout>
       <AnimatePage>
 
-        {/* 🔴 Notifikasi Merah */}
+        {/* 🔴 Notifikasi Postingan Baru */}
         {newPostNotif && (
-          <div
-            style={{
-              backgroundColor: "#f44336",
-              color: "white",
-              padding: "10px 24px",
-              fontWeight: "bold",
-              textAlign: "center",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              position: "sticky",
-              top: 0,
-              zIndex: 1000,
-            }}
-          >
+          <div style={{
+            backgroundColor: "#f44336",
+            color: "white",
+            padding: "10px 24px",
+            fontWeight: "bold",
+            textAlign: "center",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            position: "sticky",
+            top: 0,
+            zIndex: 1000,
+          }}>
             <div>
               📌 Postingan Baru: <strong>{newPostNotif.judul}</strong> —{" "}
               {new Date(newPostNotif.waktu).toLocaleString("id-ID")}
@@ -150,6 +138,7 @@ const Index = () => {
         )}
 
         <div className="row">
+          {/* Sidebar Kategori */}
           <div className="col-md-3 mb-4">
             <div className="card card-ss p-3 mt-3">
               <h5 className="fw-extrabold color-dark mb-3">Kategori</h5>
@@ -170,35 +159,36 @@ const Index = () => {
                     className="btn btn-ss btn-primary btn-primary-ss bg-gradient-primary rounded-pill fw-bold fs-14-ss shadow-primary-ss w-100"
                   >
                     + Lainnya
-                  </button></li>
-                  <br />
-                  <Link href="/smartschool/lost-found/arsip">
-                  <a className="btn btn-ss btn-outline-primary rounded-pill fw-bold fs-14-ss shadow-none me-2 w-100">
-                    Arsip
-                  </a>
+                  </button>
+                </li>
+                <br />
+                <Link href="/smartschool/lost-found/arsip">
+                  <a className="btn btn-ss btn-outline-primary rounded-pill fw-bold fs-14-ss shadow-none me-2 w-100">Arsip</a>
                 </Link>
-                
+                {user?.role === "admin" && (
+                  <Link href="/smartschool/lost-found/admin">
+                    <a className="btn btn-ss btn-outline-warning rounded-pill fw-bold fs-14-ss shadow-none mt-2 w-100">
+                      🛠️ Admin Dashboard
+                    </a>
+                  </Link>
+                )}
               </ul>
-    
             </div>
           </div>
 
+          {/* Daftar Card */}
           <div className="col-md-9">
             <div className={styles.lostFoundContainer}>
               <div className={styles.header}>
-                <div>
-                  <h4 className="fw-extrabold color-dark title-border mb-md-0 mb-4">
-                    Lost And Found {selectedKategori ? `- ${selectedKategori}` : ""}
-                  </h4>
-                </div>
-                
+                <h4 className="fw-extrabold color-dark title-border mb-md-0 mb-4">
+                  Lost And Found {selectedKategori ? `- ${selectedKategori}` : ""}
+                </h4>
                 <Link href="/smartschool/lost-found/tambah">
                   <a className="btn btn-ss btn-primary btn-primary-ss bg-gradient-primary rounded-pill fw-bold fs-14-ss shadow-primary-ss">
                     + Tambah Postingan
                   </a>
                 </Link>
               </div>
-            
 
               <div className={styles.cardWrapper}>
                 {loading ? (
@@ -209,32 +199,32 @@ const Index = () => {
                   filteredItems.map((item, i) => (
                     <div className={styles.card} key={i}>
                       <Image
-                        src={
-                          item.gambar
-                            ? `${process.env.NEXT_PUBLIC_API_BASE_URL}${item.gambar}`
-                            : "/img/avatar-lost.png"
-                        }
+                        src={item.gambar ? `${process.env.NEXT_PUBLIC_API_BASE_URL}${item.gambar}` : "/img/avatar-lost.png"}
                         alt="gambar"
                         width={300}
                         height={200}
                         className={styles.cardImage}
                       />
-
                       <div className={styles.cardBody}>
                         <div className={styles.status}>
                           <span
                             className={styles.bullet}
-                            style={{
-                              backgroundColor: colorMap[item.status] || "#999",
-                            }}
+                            style={{ backgroundColor: colorMap[item.status] || "#999" }}
                           />
-                          <span>{item.status}</span>
+                          <span className={styles.statusText}>{item.status}</span>
+                          {item.kategori && (
+                            <>
+                              <span className={styles.divider}></span>
+                              <span className={styles.kategori}>
+                                {item.kategori}
+                              </span>
+                            </>
+                          )}
                         </div>
+
                         <p className={styles.judul}>{item.judul}</p>
                         <p className={styles.info}>Lokasi: {item.lokasi}</p>
-                        <p className={styles.info}>
-                          Waktu: {new Date(item.waktu).toLocaleDateString()}
-                        </p>
+                        <p className={styles.info}>Waktu: {new Date(item.waktu).toLocaleDateString()}</p>
                         <Link href={`/smartschool/lost-found/detail?id=${item.id}`}>
                           <a className={styles.detail}>Lihat Selengkapnya &gt;</a>
                         </Link>
@@ -245,57 +235,6 @@ const Index = () => {
               </div>
             </div>
           </div>
-
-          {/* Modal kategori lainnya */}
-          {showModal && (
-            <div className={styles.modalOverlay} onClick={() => setShowModal(false)}>
-              <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <h5 className="fw-bold color-dark title-border mb-0">Pilih Kategori</h5>
-                  <button
-                    onClick={() => setShowModal(false)}
-                    className="btn btn-ss btn-primary btn-primary-ss bg-gradient-primary rounded-pill fw-bold fs-14-ss shadow-primary-ss"
-                  >
-                    X
-                  </button>
-                </div>
-
-                <div className={styles.gridKategori}>
-                  {kategoriList.map((kategori, idx) => (
-                    <div
-                      key={idx}
-                      className={styles.kategoriItem}
-                      onClick={() => handleSelectKategori(kategori)}
-                      style={{ cursor: "pointer" }}
-                    >
-                      {kategori}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Modal intro Lost & Found */}
-          {showIntroModal && (
-            <div className={styles.modalOverlay} onClick={() => setShowIntroModal(false)}>
-              <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-                <div className="d-flex justify-content-between align-items-center mb-3">
-                  <h5 className="fw-bold color-dark title-border mb-0">Tentang Fitur</h5>
-                  <button
-                    onClick={() => setShowIntroModal(false)}
-                    className="btn btn-ss btn-primary btn-primary-ss bg-gradient-primary rounded-pill fw-bold fs-14-ss shadow-primary-ss"
-                  >
-                    X
-                  </button>
-                </div>
-                <p className="mb-0">
-                  <span className="fw-bold">Fitur Lost & Found</span><br />
-                  merupakan sebuah layanan digital yang dirancang untuk memudahkan seluruh anggota komunitas sekolah dalam melaporkan serta melacak barang-barang yang hilang atau ditemukan di lingkungan sekolah.
-                </p>
-              </div>
-            </div>
-          )}
         </div>
       </AnimatePage>
     </Layout>
@@ -303,6 +242,7 @@ const Index = () => {
 };
 
 export default Index;
+
 
 
 

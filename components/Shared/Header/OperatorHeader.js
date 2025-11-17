@@ -688,7 +688,7 @@ const OperatorHeader = () => {
 								</Link>
 							</li>
               <li>
-                <Link href={`${ssURL}/lost-found`}>
+                <Link href={`${ssURL}/lost-found/admin`}>
                   <a className="dropdown-item">Lost and Found</a>
                 </Link>
               </li>
@@ -800,7 +800,7 @@ const OperatorHeader = () => {
 										</Link>
 									</li>
                   <li>
-                    <Link href={`${ssURL}/lost-found`}>
+                    <Link href={`${ssURL}/lost-found/admin`}>
                       <a className="dropdown-item">Lost and Found</a>
                     </Link>
                   </li>
